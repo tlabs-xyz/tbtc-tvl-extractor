@@ -2,7 +2,7 @@
   {
     "protocol": "Aave",
     "chain": "Ethereum",
-    "tvl": "996.365815018292440806"
+    "tvl": "845.171444618915987258"
   },
   {
     "protocol": "Asymmetry",
@@ -12,12 +12,12 @@
   {
     "protocol": "Compound",
     "chain": "Ethereum",
-    "tvl": "83.099695674622766999"
+    "tvl": "80.699693688415365195"
   },
   {
     "protocol": "Curve",
     "chain": "Ethereum",
-    "tvl": "589.133322935897193003"
+    "tvl": "520.175800103921056342"
   },
   {
     "protocol": "Gearbox",
@@ -32,32 +32,32 @@
   {
     "protocol": "Morpho",
     "chain": "Ethereum",
-    "tvl": "33.384961217158725118"
+    "tvl": "34.396120113738413442"
   },
   {
     "protocol": "Spark/Maker",
     "chain": "Ethereum",
-    "tvl": "20.404806188508132336"
+    "tvl": "18.917193284530733868"
   },
   {
     "protocol": "Uniswap",
     "chain": "Ethereum",
-    "tvl": "76.289065060501872146"
+    "tvl": "26.560019910778854751"
   },
   {
     "protocol": "Yield Basis",
     "chain": "Ethereum",
-    "tvl": "339.262321035229507531"
+    "tvl": "367.857826753565369034"
   },
   {
     "protocol": "Aave",
     "chain": "Arbitrum",
-    "tvl": "7.065447121710595188"
+    "tvl": "6.015880769667179357"
   },
   {
     "protocol": "Curve",
     "chain": "Arbitrum",
-    "tvl": "4.126596508426519867"
+    "tvl": "3.449683001843963805"
   },
   {
     "protocol": "Nerite",
@@ -67,22 +67,22 @@
   {
     "protocol": "Uniswap",
     "chain": "Arbitrum",
-    "tvl": "3.793455509572556399"
+    "tvl": "1.941748014531214056"
   },
   {
     "protocol": "Aave",
     "chain": "Base",
-    "tvl": "2.432934078671972757"
+    "tvl": "1.717221421983512271"
   },
   {
     "protocol": "Aerodrome",
     "chain": "Base",
-    "tvl": "3.273261757207676342"
+    "tvl": "3.57843692537796861"
   },
   {
     "protocol": "Curve",
     "chain": "Base",
-    "tvl": "3.292575276109039469"
+    "tvl": "5.79687177295780548"
   },
   {
     "protocol": "Ekubo",
@@ -127,6 +127,6 @@
   {
     "protocol": "Ember",
     "chain": "Sui",
-    "tvl": "0.57954055"
+    "tvl": "0.57823197"
   }
 ]
