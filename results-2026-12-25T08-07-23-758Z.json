@@ -1,114 +1,114 @@
 {
   "metadata": {
-    "timestamp": "2026-12-24T08:07:11.566Z",
+    "timestamp": "2026-12-25T08:07:23.758Z",
     "version": "1.0.0",
-    "runId": "23203ddd-8459-43c1-b57c-cda8f0e3c4d6"
+    "runId": "9602edfa-0db6-413c-87e2-2327e416ae0a"
   },
   "chains": {
     "ethereum": {
-      "totalTvl": "1828240700428454339778",
+      "totalTvl": "1809851645342434183996",
       "protocols": [
         {
           "name": "Aave V3",
           "tvl": "774463394217334262210",
-          "timestamp": "2026-12-24T08:06:38.119Z",
+          "timestamp": "2026-12-25T08:06:38.703Z",
           "source": "subgraph"
         },
         {
           "name": "Compound",
           "tvl": "80405980621397804355",
-          "timestamp": "2026-12-24T08:06:43.744Z",
+          "timestamp": "2026-12-25T08:06:52.310Z",
           "source": "subgraph"
         },
         {
           "name": "Curve",
-          "tvl": "522897481785952034458",
-          "timestamp": "2026-12-24T08:06:44.302Z",
-          "blockNumber": 26698934,
+          "tvl": "515592274846139373053",
+          "timestamp": "2026-12-25T08:06:53.203Z",
+          "blockNumber": 26706081,
           "source": "rpc"
         },
         {
           "name": "Gearbox",
           "tvl": "35961755772454",
-          "timestamp": "2026-12-24T08:06:44.408Z",
-          "blockNumber": 26698934,
+          "timestamp": "2026-12-25T08:06:53.271Z",
+          "blockNumber": 26706081,
           "source": "rpc"
         },
         {
           "name": "Morpho",
           "tvl": "29390956200455375709",
-          "timestamp": "2026-12-24T08:06:44.443Z",
-          "blockNumber": 26698934,
+          "timestamp": "2026-12-25T08:06:53.301Z",
+          "blockNumber": 26706081,
           "source": "rpc"
         },
         {
           "name": "Spark Lend",
           "tvl": "18917193284530920770",
-          "timestamp": "2026-12-24T08:06:44.500Z",
+          "timestamp": "2026-12-25T08:06:53.455Z",
           "source": "subgraph"
         },
         {
           "name": "Uniswap",
-          "tvl": "46705162514920057926",
-          "timestamp": "2026-12-24T08:06:44.637Z",
-          "blockNumber": 26698934,
+          "tvl": "47464435282555365164",
+          "timestamp": "2026-12-25T08:06:53.914Z",
+          "blockNumber": 26706081,
           "source": "rpc"
         },
         {
           "name": "Yield Basis",
-          "tvl": "355460495842108111896",
-          "timestamp": "2026-12-24T08:06:44.769Z",
-          "blockNumber": 26698934,
+          "tvl": "343617374928265310281",
+          "timestamp": "2026-12-25T08:06:54.028Z",
+          "blockNumber": 26706081,
           "source": "rpc"
         }
       ]
     },
     "arbitrum": {
-      "totalTvl": "12136948647427074911",
+      "totalTvl": "10635275748170250645",
       "protocols": [
         {
           "name": "Aave V3",
           "tvl": "4266935511216454758",
-          "timestamp": "2026-12-24T08:06:44.821Z",
+          "timestamp": "2026-12-25T08:06:54.251Z",
           "source": "subgraph"
         },
         {
           "name": "Curve",
-          "tvl": "3359452250386380434",
-          "timestamp": "2026-12-24T08:06:45.217Z",
-          "blockNumber": 536225074,
+          "tvl": "2976341309969021300",
+          "timestamp": "2026-12-25T08:06:55.215Z",
+          "blockNumber": 536527136,
           "source": "rpc"
         },
         {
           "name": "Uniswap",
-          "tvl": "4510560885824239719",
-          "timestamp": "2026-12-24T08:06:45.443Z",
-          "blockNumber": 536225075,
+          "tvl": "3391998926984774587",
+          "timestamp": "2026-12-25T08:06:55.482Z",
+          "blockNumber": 536527137,
           "source": "rpc"
         }
       ]
     },
     "base": {
-      "totalTvl": "12386735698631287611",
+      "totalTvl": "12259476658399329946",
       "protocols": [
         {
           "name": "Aave V3",
           "tvl": "1604353878234778532",
-          "timestamp": "2026-12-24T08:06:45.501Z",
+          "timestamp": "2026-12-25T08:06:55.705Z",
           "source": "subgraph"
         },
         {
           "name": "Aerodrome",
-          "tvl": "3891280493485383836",
-          "timestamp": "2026-12-24T08:06:45.747Z",
-          "blockNumber": 74546151,
+          "tvl": "3806153227871233433",
+          "timestamp": "2026-12-25T08:06:55.902Z",
+          "blockNumber": 74978201,
           "source": "rpc"
         },
         {
           "name": "Curve",
-          "tvl": "6891101326911125243",
-          "timestamp": "2026-12-24T08:06:45.992Z",
-          "blockNumber": 74546152,
+          "tvl": "6848969552293317981",
+          "timestamp": "2026-12-25T08:06:56.864Z",
+          "blockNumber": 74978206,
           "source": "rpc"
         }
       ]
@@ -119,7 +119,7 @@
         {
           "name": "Vesu",
           "tvl": "0",
-          "timestamp": "2026-12-24T08:06:58.679Z",
+          "timestamp": "2026-12-25T08:07:09.786Z",
           "blockNumber": 0,
           "source": "rpc"
         }
@@ -131,14 +131,14 @@
         {
           "name": "Ember",
           "tvl": "481848620000000000",
-          "timestamp": "2026-12-24T08:07:11.565Z",
+          "timestamp": "2026-12-25T08:07:23.757Z",
           "source": "api"
         }
       ]
     }
   },
   "summary": {
-    "totalTvl": "1853246233394512702300",
+    "totalTvl": "1833228246369003764587",
     "successRate": 1,
     "protocolCount": 11,
     "chainCount": 5
