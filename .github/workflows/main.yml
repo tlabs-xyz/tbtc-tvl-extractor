@@ -26,6 +26,10 @@ jobs:
         run: npm ci
 
       - name: Run extraction
+        id: extract
+        # An explicit bash shell enables pipefail, so tee cannot mask a
+        # failed extraction.
+        shell: bash
         run: npm run extract | tee extract.log
         env:
           THEGRAPH_API_KEY: ${{ secrets.THEGRAPH_API_KEY }}
@@ -43,9 +47,11 @@ jobs:
       - name: Verify output exists
         run: ls -la ./data/output/
 
-      # The run succeeds even when extractors fail, so surface each failure
-      # reason as a warning annotation (Actions masks secrets in them).
+      # Individual extractor failures do not fail the run, while validation and
+      # fatal errors do. In both cases, surface each failure reason as a warning
+      # annotation (Actions masks secrets in them).
       - name: Report extraction failures
+        if: ${{ !cancelled() && steps.extract.outcome != 'skipped' }}
         run: |
           jq -Rr 'fromjson? | select(.level == "warn" or .level == "error")
             | "::warning title=\(.context // .protocol // "extract")::\(.error // .msg)"' extract.log | sort -u
