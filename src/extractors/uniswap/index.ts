@@ -122,9 +122,9 @@ export class UniswapExtractor extends BaseExtractor {
       throw new Error(`Uniswap V3 endpoint not configured for chain: ${chain}`)
     }
 
-    try {
-      const client = new GraphQLClient(v3Endpoint)
+    const client = new GraphQLClient(v3Endpoint)
 
+    try {
       const rawResponse = await client.request(
         GetTBTCPoolsQuery,
         { token: tbtcAddress.toLowerCase() }
