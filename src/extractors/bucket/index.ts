@@ -51,8 +51,13 @@ export class BucketExtractor extends BaseExtractor {
     // Get collateral from the bucket
     // collateral_vault is the current collateral in the vault
     // total_collateral_snapshot from bottle_table includes pending liquidations
-    const collateralVault = BigInt(fields.collateral_vault || '0')
-    const totalSnapshot = BigInt(fields.bottle_table?.fields?.total_collateral_snapshot || '0')
+    const rawVault = fields.collateral_vault
+    const rawSnapshot = fields.bottle_table?.fields?.total_collateral_snapshot
+    if (!rawVault || !rawSnapshot) {
+      throw new Error('Bucket object is missing collateral fields')
+    }
+    const collateralVault = BigInt(rawVault)
+    const totalSnapshot = BigInt(rawSnapshot)
 
     // Use the larger of the two as TVL (they can differ during liquidations)
     const collateral8Decimals = collateralVault > totalSnapshot ? collateralVault : totalSnapshot

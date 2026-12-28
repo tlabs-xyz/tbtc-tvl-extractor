@@ -66,7 +66,7 @@ export class VelodromeExtractor extends BaseExtractor {
             abi: ERC20_ABI,
             functionName: 'balanceOf',
             args: [poolAddress as `0x${string}`]
-          }).catch(() => 0n)
+          })
         )
 
         const balances = await Promise.all(balancePromises)
@@ -100,42 +100,37 @@ export class VelodromeExtractor extends BaseExtractor {
       return VELODROME_CL_POOLS_FALLBACK[chain] ?? []
     }
 
-    try {
-      // GeckoTerminal API to get all pools for a token
-      const url = `https://api.geckoterminal.com/api/v2/networks/${network}/tokens/${tbtcAddress.toLowerCase()}/pools?page=1`
+    // GeckoTerminal API to get all pools for a token
+    const url = `https://api.geckoterminal.com/api/v2/networks/${network}/tokens/${tbtcAddress.toLowerCase()}/pools?page=1`
 
-      const response = await fetch(url, {
-        headers: {
-          'Accept': 'application/json'
-        }
-      })
-
-      if (!response.ok) {
-        throw new Error(`GeckoTerminal API error: ${response.status} ${response.statusText}`)
+    const response = await fetch(url, {
+      headers: {
+        'Accept': 'application/json'
       }
+    })
 
-      const data = await response.json() as GeckoTerminalResponse
+    if (!response.ok) {
+      throw new Error(`GeckoTerminal API error: ${response.status} ${response.statusText}`)
+    }
 
-      // Filter for Velodrome pools only (V2 and Slipstream)
-      const velodromePools = data.data.filter(pool => {
-        const dexId = pool.relationships?.dex?.data?.id
-        return dexId && VELODROME_DEX_IDENTIFIERS.some(id => dexId.includes(id))
-      })
+    const data = await response.json() as GeckoTerminalResponse
 
-      const poolAddresses = velodromePools.map(pool => pool.attributes.address.toLowerCase())
+    // Filter for Velodrome pools only (V2 and Slipstream)
+    const velodromePools = data.data.filter(pool => {
+      const dexId = pool.relationships?.dex?.data?.id
+      return dexId && VELODROME_DEX_IDENTIFIERS.some(id => dexId.includes(id))
+    })
 
-      this.logger.info({ chain, poolCount: poolAddresses.length, totalFound: data.data.length }, 'Discovered Velodrome pools via GeckoTerminal')
+    const poolAddresses = velodromePools.map(pool => pool.attributes.address.toLowerCase())
 
-      // If no pools found via API, use fallback
-      if (poolAddresses.length === 0) {
-        this.logger.warn({ chain }, 'No Velodrome pools found via API, using fallback')
-        return VELODROME_CL_POOLS_FALLBACK[chain] ?? []
-      }
+    this.logger.info({ chain, poolCount: poolAddresses.length, totalFound: data.data.length }, 'Discovered Velodrome pools via GeckoTerminal')
 
-      return poolAddresses
-    } catch (error) {
-      this.logger.warn({ chain, error: error instanceof Error ? error.message : String(error) }, 'Failed to query GeckoTerminal API, using fallback pools')
+    // If no pools found via API, use fallback
+    if (poolAddresses.length === 0) {
+      this.logger.warn({ chain }, 'No Velodrome pools found via API, using fallback')
       return VELODROME_CL_POOLS_FALLBACK[chain] ?? []
     }
+
+    return poolAddresses
   }
 }

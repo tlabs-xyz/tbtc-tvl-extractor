@@ -12,7 +12,7 @@ export const VELODROME_DEX_IDENTIFIERS = [
   'velodrome-finance-slipstream'
 ]
 
-// Velodrome Slipstream (CL) pools containing tBTC - fallback if API fails
+// Velodrome Slipstream (CL) pools containing tBTC - used if the API lists none
 // Source: GeckoTerminal API https://api.geckoterminal.com/api/v2/networks/optimism/tokens/0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40/pools
 export const VELODROME_CL_POOLS_FALLBACK: Partial<Record<Chain, string[]>> = {
   [Chain.OPTIMISM]: [

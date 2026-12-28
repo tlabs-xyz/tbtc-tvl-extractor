@@ -49,7 +49,7 @@ export class AerodromeExtractor extends BaseExtractor {
             abi: ERC20_ABI,
             functionName: 'balanceOf',
             args: [poolAddress as `0x${string}`]
-          }).catch(() => 0n)
+          })
         )
 
         const balances = await Promise.all(balancePromises)
@@ -82,20 +82,15 @@ export class AerodromeExtractor extends BaseExtractor {
       return []
     }
 
-    try {
-      const client = new GraphQLClient(endpoint)
+    const client = new GraphQLClient(endpoint)
 
-      const rawResponse = await client.request(
-        GetTBTCPoolsQuery,
-        { token: tbtcAddress.toLowerCase() }
-      )
+    const rawResponse = await client.request(
+      GetTBTCPoolsQuery,
+      { token: tbtcAddress.toLowerCase() }
+    )
 
-      const validated = AerodromePoolSchema.parse(rawResponse)
+    const validated = AerodromePoolSchema.parse(rawResponse)
 
-      return validated.pools.map(pool => pool.id.toLowerCase())
-    } catch (error) {
-      this.logger.warn({ endpoint, error: error instanceof Error ? error.message : String(error) }, 'Failed to query Aerodrome subgraph for pools')
-      return []
-    }
+    return validated.pools.map(pool => pool.id.toLowerCase())
   }
 }
