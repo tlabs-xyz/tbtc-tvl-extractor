@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Chain } from '../types/index.js'
 import { AerodromeExtractor } from './aerodrome/index.js'
 import { CurveExtractor } from './curve/index.js'
+import { UniswapExtractor } from './uniswap/index.js'
 import { VelodromeExtractor } from './velodrome/index.js'
 import { VELODROME_CL_POOLS_FALLBACK } from './velodrome/config.js'
 
@@ -24,6 +25,8 @@ interface Upstream {
   balance?: (pool: string) => Read
   /** Reads through multicall3; defaults to `balance` */
   multicallBalance?: (pool: string) => Read
+  /** Receives the block tag of every eth_call */
+  onCall?: (blockTag: string) => void
 }
 
 /** balanceOf(address) calldata ends in the 20-byte pool address */
@@ -46,6 +49,7 @@ function stubUpstream(upstream: Upstream) {
       const reply = (body: object) => Response.json({ jsonrpc: '2.0', id, ...body })
       if (method === 'eth_blockNumber') return reply({ result: '0x7b' })
 
+      upstream.onCall?.(params[1])
       const data: `0x${string}` = params[0].data
       // aggregate3(Call3[])
       if (data.startsWith('0x82ad56cb')) {
@@ -208,5 +212,46 @@ describe('Curve', () => {
   it('rejects a pool address that cannot be read', async () => {
     stubUpstream({ curve: () => listing(POOL_A, '0xnot-an-address') })
     await expect(extract()).rejects.toThrow('Failed after 1 attempts')
+  })
+})
+
+describe('Uniswap', () => {
+  it('reads every balance at the block the pools were discovered at', async () => {
+    const blockTags: string[] = []
+    let discovery = ''
+    stubUpstream({
+      subgraph: () =>
+        Response.json({
+          data: {
+            _meta: { block: { number: 30_000_000 } },
+            pools: [POOL_A, POOL_B].map(id => ({
+              id,
+              token0: { id: '0x0', symbol: 'tBTC', decimals: '18' },
+              token1: { id: '0x1', symbol: 'WETH', decimals: '18' },
+              totalValueLockedToken0: '0',
+              totalValueLockedToken1: '0',
+              liquidity: '0',
+              feeTier: '100'
+            }))
+          }
+        }),
+      // a failed batch also exercises the sequential fallback
+      multicallBalance: () => null,
+      balance: () => 5n,
+      onCall: blockTag => blockTags.push(blockTag)
+    })
+    const stubbed = globalThis.fetch
+    vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) => {
+      if (String(input).includes('thegraph.com')) discovery = String(init!.body)
+      return stubbed(input, init)
+    })
+
+    const result = await new UniswapExtractor(logger, options).extract(Chain.BASE)
+
+    // one discovery request returns the pools together with their block
+    expect(discovery).toContain('_meta')
+    // multicall, two sequential V3 reads and the V4 PoolManager
+    expect(blockTags).toEqual(Array(4).fill(numberToHex(30_000_000)))
+    expect(result).toMatchObject({ tvl: 15n, blockNumber: 30_000_000 })
   })
 })

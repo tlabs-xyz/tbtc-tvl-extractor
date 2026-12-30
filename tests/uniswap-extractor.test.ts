@@ -36,6 +36,8 @@ const silentLogger = {
   debug: vi.fn()
 } as unknown as Logger
 
+const _meta = { block: { number: 123 } }
+
 function makePool(id: string) {
   return {
     id,
@@ -79,7 +81,7 @@ describe('UniswapExtractor.extract', () => {
   })
 
   it('throws when V3 returns zero pools and V4 read fails', async () => {
-    graphqlRequestMock.mockResolvedValue({ pools: [] })
+    graphqlRequestMock.mockResolvedValue({ _meta, pools: [] })
     readContractMock.mockRejectedValue(new Error('rpc failed'))
 
     const extractor = new UniswapExtractor(silentLogger, { retries: 1 })
@@ -88,6 +90,7 @@ describe('UniswapExtractor.extract', () => {
 
   it('rejects a V3-only total when the V4 PoolManager read fails', async () => {
     graphqlRequestMock.mockResolvedValue({
+      _meta,
       pools: [makePool('0x1111111111111111111111111111111111111111')]
     })
     multicallMock.mockResolvedValue([750n])
@@ -108,6 +111,7 @@ describe('UniswapExtractor.extract', () => {
 
   it('sums V3 multicall results and V4 balance into total TVL', async () => {
     graphqlRequestMock.mockResolvedValue({
+      _meta,
       pools: [
         makePool('0x1111111111111111111111111111111111111111'),
         makePool('0x2222222222222222222222222222222222222222')

@@ -41,6 +41,9 @@ show unavailable/stale data separately from zero; the daily job can be delayed.
 AlphaLend counts lending supply (available plus borrowed tBTC) only. Bluefin DEX
 liquidity is a separate product and is not included in the AlphaLend row.
 
+Uniswap reads every balance at the block its V3 subgraph answered the pool
+discovery query at, and reports that block as `blockNumber`.
+
 Starknet extractors share a bounded RPC client and pin each protocol's reads to
 one block. Any failed read rejects the entire extraction, preventing partial
 balances from being published as valid TVL. Vesu discovers verified V2 tBTC pools

@@ -42,8 +42,9 @@ export class UniswapExtractor extends BaseExtractor {
       throw new Error(`Uniswap not configured for chain: ${chain}`)
     }
 
-    // Step 1: Discover V3 pools from subgraph
-    const v3PoolAddresses = await this.discoverV3Pools(chain, tbtcAddress)
+    // Step 1: Discover V3 pools from subgraph. The block the subgraph answered at
+    // is the snapshot block: every balance below is read at it.
+    const { poolAddresses: v3PoolAddresses, blockNumber } = await this.discoverV3Pools(chain, tbtcAddress)
 
     // Step 2: Get on-chain balances via RPC
     const client = createPublicClient({
@@ -67,7 +68,8 @@ export class UniswapExtractor extends BaseExtractor {
             functionName: 'balanceOf',
             args: [poolAddress as `0x${string}`]
           })),
-          allowFailure: false
+          allowFailure: false,
+          blockNumber
         })
         for (const balance of balances) {
           totalTvl += balance as bigint
@@ -82,7 +84,8 @@ export class UniswapExtractor extends BaseExtractor {
             address: tbtc,
             abi: ERC20_ABI,
             functionName: 'balanceOf',
-            args: [poolAddress as `0x${string}`]
+            args: [poolAddress as `0x${string}`],
+            blockNumber
           })
         }
       }
@@ -95,11 +98,10 @@ export class UniswapExtractor extends BaseExtractor {
         address: tbtc,
         abi: ERC20_ABI,
         functionName: 'balanceOf',
-        args: [v4PoolManager as `0x${string}`]
+        args: [v4PoolManager as `0x${string}`],
+        blockNumber
       })
     }
-
-    const blockNumber = await client.getBlockNumber()
 
     return {
       protocol: this.protocolName,
@@ -116,7 +118,10 @@ export class UniswapExtractor extends BaseExtractor {
     }
   }
 
-  private async discoverV3Pools(chain: Chain, tbtcAddress: string): Promise<string[]> {
+  private async discoverV3Pools(
+    chain: Chain,
+    tbtcAddress: string
+  ): Promise<{ poolAddresses: string[]; blockNumber: bigint }> {
     const v3Endpoint = getUniswapV3Endpoint(chain)
     if (!v3Endpoint) {
       throw new Error(`Uniswap V3 endpoint not configured for chain: ${chain}`)
@@ -131,7 +136,10 @@ export class UniswapExtractor extends BaseExtractor {
       )
 
       const validated = UniswapPoolSchema.parse(rawResponse)
-      return validated.pools.map(pool => getAddress(pool.id).toLowerCase())
+      return {
+        poolAddresses: validated.pools.map(pool => getAddress(pool.id).toLowerCase()),
+        blockNumber: BigInt(validated._meta.block.number)
+      }
     } catch (error) {
       throw new Error(`Failed to query V3 subgraph for pools on ${chain}: ${error instanceof Error ? error.message : String(error)}`)
     }

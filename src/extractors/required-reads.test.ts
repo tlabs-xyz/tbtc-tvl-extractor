@@ -46,6 +46,7 @@ vi.mock('graphql-request', () => ({
   GraphQLClient: class {
     async request() {
       return {
+        _meta: { block: { number: 123 } },
         pools: rpc.pools.map(({ id }) => ({
           id,
           token0: { id: '0x0', symbol: 'A', decimals: '18' },
