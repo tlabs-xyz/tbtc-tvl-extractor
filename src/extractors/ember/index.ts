@@ -77,7 +77,10 @@ export class EmberExtractor extends BaseExtractor {
 
     // Get TVL from totalDeposits field
     // The API returns totalDeposits in the token's native decimals (8 for tBTC)
-    const totalDeposits = BigInt(tbtcVault.totalDeposits || '0')
+    if (!tbtcVault.totalDeposits) {
+      throw new Error('Ember tBTC vault is missing totalDeposits')
+    }
+    const totalDeposits = BigInt(tbtcVault.totalDeposits)
     const decimals = tbtcVault.depositCoin.decimals
 
     // Convert to 18 decimals (standard)

@@ -63,162 +63,121 @@ export class YieldBasisExtractor extends BaseExtractor {
       throw new Error(`Yield Basis market_count too large: ${marketCount.toString()}`)
     }
     const marketCountNum = Number(marketCount)
-    let failedMarketDiscoveries = 0
 
+    // Every market must be read: an unread one could hold tBTC.
     const tbtcMarkets: { cryptopool: Address; amm: Address }[] = []
     for (let i = 0; i < marketCountNum; i += MARKET_DISCOVERY_BATCH) {
       const size = Math.min(MARKET_DISCOVERY_BATCH, marketCountNum - i)
-      const indexes = Array.from({ length: size }, (_, offset) => i + offset)
+      const contracts = Array.from({ length: size }, (_, offset) => ({
+        address: checksummedFactory,
+        abi: FACTORY_ABI,
+        functionName: 'markets' as const,
+        args: [BigInt(i + offset)] as const
+      }))
+      let markets: MarketTuple[]
       try {
-        const marketsResults = await client.multicall({
-          contracts: indexes.map(index => ({
-            address: checksummedFactory,
-            abi: FACTORY_ABI,
-            functionName: 'markets',
-            args: [BigInt(index)]
-          })),
-          allowFailure: true
-        })
-
-        for (let idx = 0; idx < marketsResults.length; idx++) {
-          const r = marketsResults[idx]
-          if (r.status !== 'success') {
-            failedMarketDiscoveries++
-            continue
-          }
-          try {
-            const market = r.result as unknown as MarketTuple
-            const [asset, cryptopool, amm] = market
-            if (getAddress(asset).toLowerCase() !== checksummedTbtc.toLowerCase()) {
-              continue
-            }
-            tbtcMarkets.push({
-              cryptopool: getAddress(cryptopool),
-              amm: getAddress(amm)
-            })
-          } catch {
-            failedMarketDiscoveries++
-          }
-        }
+        markets = await client.multicall({ contracts, allowFailure: false }) as unknown as MarketTuple[]
       } catch (error) {
         this.logger.warn(
           { chain, error: error instanceof Error ? error.message : String(error), batchSize: size },
           'Yield Basis market discovery multicall failed; falling back to sequential reads'
         )
-        for (const index of indexes) {
-          try {
-            const market = await client.readContract({
-              address: checksummedFactory,
-              abi: FACTORY_ABI,
-              functionName: 'markets',
-              args: [BigInt(index)]
-            }) as unknown as MarketTuple
-            const [asset, cryptopool, amm] = market
-            if (getAddress(asset).toLowerCase() !== checksummedTbtc.toLowerCase()) {
-              continue
-            }
-            tbtcMarkets.push({
-              cryptopool: getAddress(cryptopool),
-              amm: getAddress(amm)
-            })
-          } catch {
-            failedMarketDiscoveries++
-          }
+        markets = []
+        for (const contract of contracts) {
+          markets.push(await client.readContract(contract) as unknown as MarketTuple)
         }
       }
-    }
-    if (failedMarketDiscoveries > 0) {
-      this.logger.warn({ chain, failedMarketDiscoveries }, 'Yield Basis market discovery had partial failures')
+
+      for (const [asset, cryptopool, amm] of markets) {
+        if (getAddress(asset).toLowerCase() !== checksummedTbtc.toLowerCase()) {
+          continue
+        }
+        tbtcMarkets.push({
+          cryptopool: getAddress(cryptopool),
+          amm: getAddress(amm)
+        })
+      }
     }
 
     let totalTvl = 0n
 
     for (const { cryptopool, amm } of tbtcMarkets) {
-      try {
-        const reads = await client.multicall({
-          contracts: [
-            {
-              address: cryptopool,
-              abi: ERC20_ABI,
-              functionName: 'balanceOf',
-              args: [amm]
-            },
-            {
-              address: cryptopool,
-              abi: ERC20_ABI,
-              functionName: 'totalSupply'
-            },
-            {
-              address: cryptopool,
-              abi: CRYPTOPOOL_ABI,
-              functionName: 'coins',
-              args: [0n]
-            },
-            {
-              address: cryptopool,
-              abi: CRYPTOPOOL_ABI,
-              functionName: 'coins',
-              args: [1n]
-            },
-            {
-              address: cryptopool,
-              abi: CRYPTOPOOL_ABI,
-              functionName: 'coins',
-              args: [2n]
-            },
-            {
-              address: cryptopool,
-              abi: CRYPTOPOOL_ABI,
-              functionName: 'balances',
-              args: [0n]
-            },
-            {
-              address: cryptopool,
-              abi: CRYPTOPOOL_ABI,
-              functionName: 'balances',
-              args: [1n]
-            },
-            {
-              address: cryptopool,
-              abi: CRYPTOPOOL_ABI,
-              functionName: 'balances',
-              args: [2n]
-            }
-          ],
-          allowFailure: true
-        })
-
-        const bal0 = reads[0]
-        const bal1 = reads[1]
-        if (bal0.status !== 'success' || bal1.status !== 'success') {
-          this.logger.warn({ cryptopool }, 'Yield Basis market missing LP balance or totalSupply')
-          continue
-        }
-
-        const ammLpBalance = bal0.result as bigint
-        const lpTotalSupply = bal1.result as bigint
-
-        if (lpTotalSupply === 0n || ammLpBalance === 0n) continue
-
-        let tbtcPoolBalance = 0n
-        for (let coinIdx = 0; coinIdx < 3; coinIdx++) {
-          const coinR = reads[2 + coinIdx]
-          const balR = reads[5 + coinIdx]
-          if (coinR.status !== 'success' || balR.status !== 'success') continue
-          const coinAddress = coinR.result as Address
-          if (getAddress(coinAddress).toLowerCase() === checksummedTbtc.toLowerCase()) {
-            tbtcPoolBalance = balR.result as bigint
-            break
+      const reads = await client.multicall({
+        contracts: [
+          {
+            address: cryptopool,
+            abi: ERC20_ABI,
+            functionName: 'balanceOf',
+            args: [amm]
+          },
+          {
+            address: cryptopool,
+            abi: ERC20_ABI,
+            functionName: 'totalSupply'
+          },
+          {
+            address: cryptopool,
+            abi: CRYPTOPOOL_ABI,
+            functionName: 'coins',
+            args: [0n]
+          },
+          {
+            address: cryptopool,
+            abi: CRYPTOPOOL_ABI,
+            functionName: 'coins',
+            args: [1n]
+          },
+          {
+            address: cryptopool,
+            abi: CRYPTOPOOL_ABI,
+            functionName: 'coins',
+            args: [2n]
+          },
+          {
+            address: cryptopool,
+            abi: CRYPTOPOOL_ABI,
+            functionName: 'balances',
+            args: [0n]
+          },
+          {
+            address: cryptopool,
+            abi: CRYPTOPOOL_ABI,
+            functionName: 'balances',
+            args: [1n]
+          },
+          {
+            address: cryptopool,
+            abi: CRYPTOPOOL_ABI,
+            functionName: 'balances',
+            args: [2n]
           }
-        }
+        ],
+        allowFailure: true
+      })
 
-        totalTvl += (ammLpBalance * tbtcPoolBalance) / lpTotalSupply
-      } catch (error) {
-        this.logger.warn(
-          { cryptopool, error: error instanceof Error ? error.message : String(error) },
-          'Failed to process Yield Basis market'
-        )
+      const bal0 = reads[0]
+      const bal1 = reads[1]
+      if (bal0.status !== 'success' || bal1.status !== 'success') {
+        throw new Error(`Yield Basis LP balance or totalSupply unavailable for ${cryptopool}`)
       }
+
+      const ammLpBalance = bal0.result as bigint
+      const lpTotalSupply = bal1.result as bigint
+
+      if (lpTotalSupply === 0n || ammLpBalance === 0n) continue
+
+      // coins(2) reverts on two-coin pools, so only the tBTC slot is required.
+      const tbtcIdx = [0, 1, 2].find(coinIdx => {
+        const coinR = reads[2 + coinIdx]
+        return coinR.status === 'success' &&
+          getAddress(coinR.result as Address).toLowerCase() === checksummedTbtc.toLowerCase()
+      })
+      const balR = tbtcIdx === undefined ? undefined : reads[5 + tbtcIdx]
+      if (balR?.status !== 'success') {
+        throw new Error(`Yield Basis tBTC pool balance unavailable for ${cryptopool}`)
+      }
+
+      totalTvl += (ammLpBalance * (balR.result as bigint)) / lpTotalSupply
     }
 
     const blockNumber = await client.getBlockNumber()

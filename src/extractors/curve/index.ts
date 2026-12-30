@@ -59,6 +59,8 @@ export class CurveExtractor extends BaseExtractor {
 
   /**
    * Discover tBTC pools from Curve API for a given chain
+   * @throws if any pool type cannot be listed, so an incomplete list is never used.
+   * Registries absent on a chain answer 200 with an empty list.
    */
   private async discoverPoolsFromApi(chain: Chain, tbtcAddress: string): Promise<string[]> {
     const chainName = CURVE_API_CHAIN_NAMES[chain]
@@ -70,29 +72,29 @@ export class CurveExtractor extends BaseExtractor {
     const tbtcLower = tbtcAddress.toLowerCase()
 
     for (const poolType of CURVE_POOL_TYPES) {
-      try {
-        const url = `https://api.curve.finance/v1/getPools/${chainName}/${poolType}`
-        const response = await fetch(url, {
-          signal: AbortSignal.timeout(this.options.timeout ?? 10000)
-        })
+      const url = `https://api.curve.finance/v1/getPools/${chainName}/${poolType}`
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(this.options.timeout ?? 10000)
+      })
 
-        if (!response.ok) continue
+      if (!response.ok) {
+        throw new Error(`Curve API error for ${poolType}: ${response.status}`)
+      }
 
-        const data = await response.json() as { data?: { poolData?: CurveApiPool[] } }
-        const pools = data?.data?.poolData
+      const data = await response.json() as { data?: { poolData?: CurveApiPool[] } }
+      const pools = data?.data?.poolData
 
-        if (!pools) continue
+      if (!pools) {
+        throw new Error(`Curve API returned no pool list for ${poolType}`)
+      }
 
-        for (const pool of pools) {
-          const hasTbtc = pool.coinsAddresses?.some(
-            (addr: string) => addr.toLowerCase() === tbtcLower
-          )
-          if (hasTbtc && pool.address) {
-            poolAddresses.push(pool.address)
-          }
+      for (const pool of pools) {
+        const hasTbtc = pool.coinsAddresses?.some(
+          (addr: string) => addr.toLowerCase() === tbtcLower
+        )
+        if (hasTbtc && pool.address) {
+          poolAddresses.push(pool.address)
         }
-      } catch {
-        // Continue to next pool type on error
       }
     }
 
@@ -105,7 +107,7 @@ export class CurveExtractor extends BaseExtractor {
     // First try auto-discovery from Curve API
     let poolAddresses = await this.discoverPoolsFromApi(chain, tbtcAddress)
 
-    // Fall back to static config if API discovery fails
+    // Fall back to static config if API discovery lists no pools
     if (poolAddresses.length === 0) {
       const staticPools = getCurvePoolsForChain(chain)
       poolAddresses = staticPools.map(p => p.poolAddress)
@@ -141,38 +143,24 @@ export class CurveExtractor extends BaseExtractor {
     })
 
     const checksummedTbtc = getAddress(tbtcAddress)
-    const uniquePools = new Set<string>()
-    let invalidPoolAddressCount = 0
-    for (const poolAddress of poolAddresses) {
-      try {
-        uniquePools.add(getAddress(poolAddress))
-      } catch {
-        invalidPoolAddressCount++
-      }
-    }
+    // getAddress throws on a malformed address: every listed pool is required
+    const poolList = [...new Set(poolAddresses.map(address => getAddress(address)))]
 
     let totalTvl = 0n
-    const poolList = [...uniquePools]
-    let failedPoolQueries = 0
     for (let i = 0; i < poolList.length; i += MULTICALL_BATCH) {
       const batch = poolList.slice(i, i + MULTICALL_BATCH)
       try {
-        const results = await client.multicall({
+        const balances = await client.multicall({
           contracts: batch.map(pool => ({
             address: checksummedTbtc,
             abi: ERC20_ABI,
             functionName: 'balanceOf',
             args: [pool]
           })),
-          allowFailure: true
+          allowFailure: false
         })
-        for (let j = 0; j < results.length; j++) {
-          const r = results[j]
-          if (r.status === 'success') {
-            totalTvl += r.result as bigint
-            continue
-          }
-          failedPoolQueries++
+        for (const balance of balances) {
+          totalTvl += balance as bigint
         }
       } catch (error) {
         this.logger.warn(
@@ -180,25 +168,14 @@ export class CurveExtractor extends BaseExtractor {
           'Curve multicall batch failed; falling back to sequential reads'
         )
         for (const pool of batch) {
-          try {
-            const balance = await client.readContract({
-              address: checksummedTbtc,
-              abi: ERC20_ABI,
-              functionName: 'balanceOf',
-              args: [pool as `0x${string}`]
-            })
-            totalTvl += balance
-          } catch {
-            failedPoolQueries++
-          }
+          totalTvl += await client.readContract({
+            address: checksummedTbtc,
+            abi: ERC20_ABI,
+            functionName: 'balanceOf',
+            args: [pool]
+          })
         }
       }
-    }
-    if (invalidPoolAddressCount > 0 || failedPoolQueries > 0) {
-      this.logger.warn(
-        { chain, invalidPoolAddressCount, failedPoolQueries, totalPools: poolList.length },
-        'Curve extraction completed with partial failures'
-      )
     }
 
     const blockNumber = await client.getBlockNumber()

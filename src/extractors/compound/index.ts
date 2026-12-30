@@ -50,22 +50,15 @@ export class CompoundExtractor extends BaseExtractor {
     let totalTvl = 0n
     for (const collateralToken of validated.collateralTokens) {
       const balanceId = collateralToken.id + '42414c'
-      try {
-        const balanceResponse = await client.request(
-          GetMarketCollateralBalanceQuery,
-          { id: balanceId }
-        )
-        const balanceData = MarketCollateralBalanceSchema.parse(balanceResponse)
-        if (balanceData.marketCollateralBalance) {
-          const balance = balanceData.marketCollateralBalance.balance
-          const decimals = collateralToken.token.decimals
-          totalTvl += normalizeToWei(balance, decimals)
-        }
-      } catch (error) {
-        this.logger.warn({
-          collateralTokenId: collateralToken.id,
-          error: error instanceof Error ? error.message : String(error)
-        }, 'Failed to get balance for collateral token')
+      const balanceResponse = await client.request(
+        GetMarketCollateralBalanceQuery,
+        { id: balanceId }
+      )
+      const balanceData = MarketCollateralBalanceSchema.parse(balanceResponse)
+      if (balanceData.marketCollateralBalance) {
+        const balance = balanceData.marketCollateralBalance.balance
+        const decimals = collateralToken.token.decimals
+        totalTvl += normalizeToWei(balance, decimals)
       }
     }
 

@@ -42,11 +42,9 @@ export class UniswapExtractor extends BaseExtractor {
       throw new Error(`Uniswap not configured for chain: ${chain}`)
     }
 
-    // Step 1: Discover V3 pools from subgraph. Transient subgraph failures are
-    // non-fatal so V4 PoolManager TVL can still be published; configuration
-    // errors (missing API key / unsupported chain) still throw.
-    const { pools: v3PoolAddresses, discoveryFailed: v3DiscoveryFailed } =
-      await this.discoverV3Pools(chain, tbtcAddress)
+    // Step 1: Discover V3 pools from subgraph. The block the subgraph answered at
+    // is the snapshot block: every balance below is read at it.
+    const { poolAddresses: v3PoolAddresses, blockNumber } = await this.discoverV3Pools(chain, tbtcAddress)
 
     // Step 2: Get on-chain balances via RPC
     const client = createPublicClient({
@@ -57,82 +55,53 @@ export class UniswapExtractor extends BaseExtractor {
     const tbtc = tbtcAddress as `0x${string}`
 
     let totalTvl = 0n
-    let failedV3Reads = 0
 
-    // Get V3 pool balances (batched multicall — avoids RPC rate limits)
-    if (v3PoolAddresses.length > 0) {
-      for (let i = 0; i < v3PoolAddresses.length; i += V3_BALANCE_MULTICALL_BATCH) {
-        const batch = v3PoolAddresses.slice(i, i + V3_BALANCE_MULTICALL_BATCH)
-        try {
-          const results = await client.multicall({
-            contracts: batch.map(poolAddress => ({
-              address: tbtc,
-              abi: ERC20_ABI,
-              functionName: 'balanceOf',
-              args: [poolAddress as `0x${string}`]
-            })),
-            allowFailure: true
+    // Get V3 pool balances (batched multicall — avoids RPC rate limits).
+    // Every balance is required: a failed read must not shrink the total.
+    for (let i = 0; i < v3PoolAddresses.length; i += V3_BALANCE_MULTICALL_BATCH) {
+      const batch = v3PoolAddresses.slice(i, i + V3_BALANCE_MULTICALL_BATCH)
+      try {
+        const balances = await client.multicall({
+          contracts: batch.map(poolAddress => ({
+            address: tbtc,
+            abi: ERC20_ABI,
+            functionName: 'balanceOf',
+            args: [poolAddress as `0x${string}`]
+          })),
+          allowFailure: false,
+          blockNumber
+        })
+        for (const balance of balances) {
+          totalTvl += balance as bigint
+        }
+      } catch (error) {
+        this.logger.warn(
+          { chain, error: error instanceof Error ? error.message : String(error), batchSize: batch.length },
+          'Uniswap V3 multicall batch failed; falling back to sequential reads'
+        )
+        for (const poolAddress of batch) {
+          totalTvl += await client.readContract({
+            address: tbtc,
+            abi: ERC20_ABI,
+            functionName: 'balanceOf',
+            args: [poolAddress as `0x${string}`],
+            blockNumber
           })
-          for (const r of results) {
-            if (r.status === 'success') {
-              totalTvl += r.result as bigint
-            } else {
-              failedV3Reads++
-            }
-          }
-        } catch (error) {
-          this.logger.warn(
-            { chain, error: error instanceof Error ? error.message : String(error), batchSize: batch.length },
-            'Uniswap V3 multicall batch failed; falling back to sequential reads'
-          )
-          for (const poolAddress of batch) {
-            try {
-              const balance = await client.readContract({
-                address: tbtc,
-                abi: ERC20_ABI,
-                functionName: 'balanceOf',
-                args: [poolAddress as `0x${string}`]
-              })
-              totalTvl += balance
-            } catch {
-              failedV3Reads++
-            }
-          }
         }
       }
-    }
-    if (failedV3Reads > 0) {
-      this.logger.warn({ chain, failedV3Reads }, 'Uniswap V3 balance queries had partial failures')
     }
 
     // Get V4 PoolManager balance (singleton contract holds all V4 liquidity)
     const v4PoolManager = UNISWAP_V4_POOL_MANAGER[chain]
-    let v4ReadFailed = false
     if (v4PoolManager) {
-      try {
-        const v4Balance = await client.readContract({
-          address: tbtc,
-          abi: ERC20_ABI,
-          functionName: 'balanceOf',
-          args: [v4PoolManager as `0x${string}`]
-        })
-        totalTvl += v4Balance
-      } catch (error) {
-        v4ReadFailed = true
-        this.logger.warn({ chain, error: error instanceof Error ? error.message : String(error) }, 'Failed to query V4 PoolManager')
-      }
+      totalTvl += await client.readContract({
+        address: tbtc,
+        abi: ERC20_ABI,
+        functionName: 'balanceOf',
+        args: [v4PoolManager as `0x${string}`],
+        blockNumber
+      })
     }
-
-    // If every data source we attempted failed, surface as extraction failure
-    // rather than publishing tvl: 0 as a successful result.
-    if (v4ReadFailed && (v3DiscoveryFailed || v3PoolAddresses.length === 0)) {
-      throw new Error(
-        `Uniswap extraction produced no data for ${chain}: ` +
-          `V3 discovery ${v3DiscoveryFailed ? 'failed' : 'returned no pools'} and V4 PoolManager read failed`
-      )
-    }
-
-    const blockNumber = await client.getBlockNumber()
 
     return {
       protocol: this.protocolName,
@@ -152,9 +121,7 @@ export class UniswapExtractor extends BaseExtractor {
   private async discoverV3Pools(
     chain: Chain,
     tbtcAddress: string
-  ): Promise<{ pools: string[]; discoveryFailed: boolean }> {
-    // Configuration errors (missing API key / unsupported chain) are kept
-    // outside the try so they propagate instead of being silently degraded.
+  ): Promise<{ poolAddresses: string[]; blockNumber: bigint }> {
     const v3Endpoint = getUniswapV3Endpoint(chain)
     if (!v3Endpoint) {
       throw new Error(`Uniswap V3 endpoint not configured for chain: ${chain}`)
@@ -169,25 +136,12 @@ export class UniswapExtractor extends BaseExtractor {
       )
 
       const validated = UniswapPoolSchema.parse(rawResponse)
-      const addresses: string[] = []
-      let invalidCount = 0
-      for (const pool of validated.pools) {
-        try {
-          addresses.push(getAddress(pool.id).toLowerCase())
-        } catch {
-          invalidCount++
-        }
+      return {
+        poolAddresses: validated.pools.map(pool => getAddress(pool.id).toLowerCase()),
+        blockNumber: BigInt(validated._meta.block.number)
       }
-      if (invalidCount > 0) {
-        this.logger.warn({ chain, invalidCount }, 'Uniswap V3 subgraph returned invalid pool addresses')
-      }
-      return { pools: addresses, discoveryFailed: false }
     } catch (error) {
-      this.logger.warn(
-        { chain, error: error instanceof Error ? error.message : String(error) },
-        'Failed to discover Uniswap V3 pools; continuing with V4 PoolManager only'
-      )
-      return { pools: [], discoveryFailed: true }
+      throw new Error(`Failed to query V3 subgraph for pools on ${chain}: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 }

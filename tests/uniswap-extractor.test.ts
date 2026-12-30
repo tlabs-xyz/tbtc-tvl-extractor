@@ -36,6 +36,8 @@ const silentLogger = {
   debug: vi.fn()
 } as unknown as Logger
 
+const _meta = { block: { number: 123 } }
+
 function makePool(id: string) {
   return {
     id,
@@ -62,15 +64,12 @@ describe('UniswapExtractor.extract', () => {
     delete process.env.THEGRAPH_API_KEY
   })
 
-  it('returns V4-only TVL when V3 discovery fails but V4 read succeeds', async () => {
+  it('rejects a V4-only total when V3 discovery fails', async () => {
     graphqlRequestMock.mockRejectedValue(new Error('subgraph timeout'))
     readContractMock.mockResolvedValue(500n)
 
     const extractor = new UniswapExtractor(silentLogger, { retries: 1 })
-    const result = await extractor.extract(Chain.ETHEREUM)
-
-    expect(result.tvl).toBe(500n)
-    expect(result.metadata?.poolCount).toBe(1)
+    await expect(extractor.extract(Chain.ETHEREUM)).rejects.toThrow(/Failed after.*Uniswap extraction/)
   })
 
   it('throws when both V3 discovery and V4 read fail (no data published as tvl: 0)', async () => {
@@ -82,24 +81,23 @@ describe('UniswapExtractor.extract', () => {
   })
 
   it('throws when V3 returns zero pools and V4 read fails', async () => {
-    graphqlRequestMock.mockResolvedValue({ pools: [] })
+    graphqlRequestMock.mockResolvedValue({ _meta, pools: [] })
     readContractMock.mockRejectedValue(new Error('rpc failed'))
 
     const extractor = new UniswapExtractor(silentLogger, { retries: 1 })
     await expect(extractor.extract(Chain.ETHEREUM)).rejects.toThrow(/Failed after.*Uniswap extraction/)
   })
 
-  it('returns partial TVL when V4 read fails but V3 had pools', async () => {
+  it('rejects a V3-only total when the V4 PoolManager read fails', async () => {
     graphqlRequestMock.mockResolvedValue({
+      _meta,
       pools: [makePool('0x1111111111111111111111111111111111111111')]
     })
-    multicallMock.mockResolvedValue([{ status: 'success', result: 750n }])
+    multicallMock.mockResolvedValue([750n])
     readContractMock.mockRejectedValue(new Error('v4 rpc failed'))
 
     const extractor = new UniswapExtractor(silentLogger, { retries: 1 })
-    const result = await extractor.extract(Chain.ETHEREUM)
-
-    expect(result.tvl).toBe(750n)
+    await expect(extractor.extract(Chain.ETHEREUM)).rejects.toThrow(/Failed after.*Uniswap extraction/)
   })
 
   it('propagates missing-API-key as a hard configuration error', async () => {
@@ -113,15 +111,13 @@ describe('UniswapExtractor.extract', () => {
 
   it('sums V3 multicall results and V4 balance into total TVL', async () => {
     graphqlRequestMock.mockResolvedValue({
+      _meta,
       pools: [
         makePool('0x1111111111111111111111111111111111111111'),
         makePool('0x2222222222222222222222222222222222222222')
       ]
     })
-    multicallMock.mockResolvedValue([
-      { status: 'success', result: 100n },
-      { status: 'success', result: 200n }
-    ])
+    multicallMock.mockResolvedValue([100n, 200n])
     readContractMock.mockResolvedValue(400n)
 
     const extractor = new UniswapExtractor(silentLogger, { retries: 1 })

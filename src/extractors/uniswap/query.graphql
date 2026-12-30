@@ -1,4 +1,9 @@
 query GetTBTCPools($token: String!) {
+  _meta {
+    block {
+      number
+    }
+  }
   pools(
     where: {
       or: [
