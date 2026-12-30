@@ -1,0 +1,153 @@
+{
+  "metadata": {
+    "timestamp": "2026-12-30T08:07:53.823Z",
+    "version": "1.0.0",
+    "runId": "7ae81953-d3d1-4e37-bee6-9b4a12217996"
+  },
+  "chains": {
+    "ethereum": {
+      "totalTvl": "1821327253985456052239",
+      "protocols": [
+        {
+          "name": "Aave V3",
+          "tvl": "774463394217334262210",
+          "timestamp": "2026-12-30T08:07:02.158Z",
+          "source": "subgraph"
+        },
+        {
+          "name": "Compound",
+          "tvl": "80405980621397804355",
+          "timestamp": "2026-12-30T08:07:15.727Z",
+          "source": "subgraph"
+        },
+        {
+          "name": "Curve",
+          "tvl": "517641026280786280497",
+          "timestamp": "2026-12-30T08:07:17.322Z",
+          "blockNumber": 26741819,
+          "source": "rpc"
+        },
+        {
+          "name": "Gearbox",
+          "tvl": "35961755772454",
+          "timestamp": "2026-12-30T08:07:17.397Z",
+          "blockNumber": 26741819,
+          "source": "rpc"
+        },
+        {
+          "name": "Morpho",
+          "tvl": "29390956200455375709",
+          "timestamp": "2026-12-30T08:07:17.435Z",
+          "blockNumber": 26741819,
+          "source": "rpc"
+        },
+        {
+          "name": "Spark Lend",
+          "tvl": "18917193284530920770",
+          "timestamp": "2026-12-30T08:07:17.566Z",
+          "source": "subgraph"
+        },
+        {
+          "name": "Uniswap",
+          "tvl": "50929576554176567425",
+          "timestamp": "2026-12-30T08:07:17.797Z",
+          "blockNumber": 26741819,
+          "source": "rpc"
+        },
+        {
+          "name": "Yield Basis",
+          "tvl": "349579090865019068819",
+          "timestamp": "2026-12-30T08:07:17.886Z",
+          "blockNumber": 26741819,
+          "source": "rpc"
+        }
+      ]
+    },
+    "arbitrum": {
+      "totalTvl": "11581689120835992615",
+      "protocols": [
+        {
+          "name": "Aave V3",
+          "tvl": "4266935511216454758",
+          "timestamp": "2026-12-30T08:07:18.009Z",
+          "source": "subgraph"
+        },
+        {
+          "name": "Curve",
+          "tvl": "3264397315888468260",
+          "timestamp": "2026-12-30T08:07:18.920Z",
+          "blockNumber": 537991906,
+          "source": "rpc"
+        },
+        {
+          "name": "Uniswap",
+          "tvl": "4050356293731069597",
+          "timestamp": "2026-12-30T08:07:19.150Z",
+          "blockNumber": 537991906,
+          "source": "rpc"
+        }
+      ]
+    },
+    "base": {
+      "totalTvl": "12121528094031438472",
+      "protocols": [
+        {
+          "name": "Aave V3",
+          "tvl": "1597997146656620462",
+          "timestamp": "2026-12-30T08:07:19.273Z",
+          "source": "subgraph"
+        },
+        {
+          "name": "Aerodrome",
+          "tvl": "3793311098698036488",
+          "timestamp": "2026-12-30T08:07:19.530Z",
+          "blockNumber": 77138320,
+          "source": "rpc"
+        },
+        {
+          "name": "Curve",
+          "tvl": "6730219848676781522",
+          "timestamp": "2026-12-30T08:07:20.657Z",
+          "blockNumber": 77138325,
+          "source": "rpc"
+        }
+      ]
+    },
+    "starknet": {
+      "totalTvl": "0",
+      "protocols": [
+        {
+          "name": "Vesu",
+          "tvl": "0",
+          "timestamp": "2026-12-30T08:07:33.669Z",
+          "blockNumber": 0,
+          "source": "rpc"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "totalTvl": "1845030471200323483326",
+    "successRate": 1,
+    "protocolCount": 10,
+    "chainCount": 4
+  },
+  "validationReport": {
+    "passed": true,
+    "warnings": [
+      {
+        "level": "warning",
+        "message": "TVL is zero",
+        "protocol": "Vesu",
+        "chain": "starknet"
+      }
+    ],
+    "errors": [],
+    "summary": {
+      "totalChecks": 30,
+      "passedChecks": 30,
+      "warningCount": 1,
+      "errorCount": 0
+    }
+  }
+}

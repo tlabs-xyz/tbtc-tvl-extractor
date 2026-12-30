@@ -17,7 +17,7 @@
   {
     "protocol": "Curve",
     "chain": "Ethereum",
-    "tvl": "514.11303422036832413"
+    "tvl": "517.641026280786280497"
   },
   {
     "protocol": "Gearbox",
@@ -42,12 +42,12 @@
   {
     "protocol": "Uniswap",
     "chain": "Ethereum",
-    "tvl": "47.295282314358808342"
+    "tvl": "50.929576554176567425"
   },
   {
     "protocol": "Yield Basis",
     "chain": "Ethereum",
-    "tvl": "348.325579182294330798"
+    "tvl": "349.579090865019068819"
   },
   {
     "protocol": "Aave",
@@ -57,7 +57,7 @@
   {
     "protocol": "Curve",
     "chain": "Arbitrum",
-    "tvl": "-1"
+    "tvl": "3.26439731588846826"
   },
   {
     "protocol": "Nerite",
@@ -67,7 +67,7 @@
   {
     "protocol": "Uniswap",
     "chain": "Arbitrum",
-    "tvl": "-1"
+    "tvl": "4.050356293731069597"
   },
   {
     "protocol": "Aave",
@@ -77,12 +77,12 @@
   {
     "protocol": "Aerodrome",
     "chain": "Base",
-    "tvl": "-1"
+    "tvl": "3.793311098698036488"
   },
   {
     "protocol": "Curve",
     "chain": "Base",
-    "tvl": "-1"
+    "tvl": "6.730219848676781522"
   },
   {
     "protocol": "Ekubo",
@@ -127,6 +127,6 @@
   {
     "protocol": "Ember",
     "chain": "Sui",
-    "tvl": "0.45906735"
+    "tvl": "-1"
   }
 ]
